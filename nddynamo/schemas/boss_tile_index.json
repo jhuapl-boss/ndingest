@@ -19,24 +19,6 @@
       "AttributeType": "N"
     }
   ],
-  "GlobalSecondaryIndexes": [
-    {
-      "IndexName": "task_index",
-      "KeySchema": [
-        {
-          "AttributeName": "task_id",
-          "KeyType": "HASH"
-        }
-      ],
-      "Projection": {
-        "ProjectionType": "ALL"
-      },
-      "ProvisionedThroughput": {
-        "ReadCapacityUnits": 10,
-        "WriteCapacityUnits": 10
-      }
-    }
-  ],
   "ProvisionedThroughput": {
     "ReadCapacityUnits": 10,
     "WriteCapacityUnits": 10
