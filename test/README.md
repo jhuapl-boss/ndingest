@@ -11,10 +11,9 @@ pytest
 Only the following tests should be run when working with the Boss.
 `test_apl.cfg` configures pytest to run only the tests that matter to the Boss.
 
-```shell
-# Use randomized queue names.
-export NDINGEST_TEST=1
+Note that `test_bosstileindexdb.py` requires a local DynamoDB to test against.
 
+```shell
 # From the ndingest root folder:
 pytest -c test_apl.cfg
 ```

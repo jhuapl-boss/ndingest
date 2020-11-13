@@ -15,7 +15,7 @@ commands:
     description: "Test ndingest"
     steps:
       - run: ln -s /home/circleci/project /home/circleci/ndingest
-      - run: cp settings/settings.ini.test settings/settings.ini
+      - run: cp ndingest/settings/settings.ini.test ndingest/settings/settings.ini
       - run: python -m pytest -c test_apl.cfg
 jobs:
   test_py3_8:
@@ -23,7 +23,6 @@ jobs:
       - image: circleci/python:3.8
       - image: circleci/dynamodb:latest
     environment:
-      NDINGEST_TEST: 1
       AWS_ACCESS_KEY_ID: testing
       AWS_SECRET_ACCESS_KEY: testing
       AWS_SECURITY_TOKEN: testing

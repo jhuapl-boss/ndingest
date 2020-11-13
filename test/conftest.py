@@ -25,6 +25,10 @@ import pytest
 
 from ndingest.settings.settings import Settings
 
+# Enable test mode by setting the expected env variable that
+# settings/bosssettings.py looks for.
+os.environ['NDINGEST_TEST'] = '1'
+
 settings = Settings.load()
 from io import BytesIO
 from ndingest.ndingestproj.ingestproj import IngestProj
