@@ -15,13 +15,13 @@
 import boto3
 from serializer import Serializer
 
-class NDMessage(object):
 
-  def __init__(self):
-    return NotImplemented
-  
-  def encode(self):
-    return NotImplemented
-  
-  def decode(self):
-    return NotImplemented
+class NDMessage(object):
+    def __init__(self):
+        return NotImplemented
+
+    def encode(self):
+        return NotImplemented
+
+    def decode(self):
+        return NotImplemented

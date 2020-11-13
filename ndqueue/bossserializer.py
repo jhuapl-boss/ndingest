@@ -18,47 +18,51 @@ from __future__ import print_function
 from ndingest.ndqueue.serializer import Serializer
 import json
 
+
 class BossSerializer(Serializer):
-  """This class will likely not be used by the Boss.
+    """This class will likely not be used by the Boss.
 
     The Boss endpoint will encode and decode messages within its own code base.
-  """
-    
-  @staticmethod
-  def encodeUploadMessage(project_name, channel_name, resolution, x_tile, y_tile, z_tile, time_range=None):
-    """Encode a message for the upload queue"""
-    msg = {}
-    msg['chunk_key'] = '{}&{}&{}&{}&{}&{}'.format(
-        project_name, channel_name, resolution, x_tile, y_tile, z_tile)
-    if time_range is not None:
-        msg['chunk_key'] += '&{}'.format(time_range)
+    """
 
-    # Temporarily used for existing upload queue test.
-    msg['z_tile'] = z_tile
+    @staticmethod
+    def encodeUploadMessage(
+        project_name, channel_name, resolution, x_tile, y_tile, z_tile, time_range=None
+    ):
+        """Encode a message for the upload queue"""
+        msg = {}
+        msg["chunk_key"] = "{}&{}&{}&{}&{}&{}".format(
+            project_name, channel_name, resolution, x_tile, y_tile, z_tile
+        )
+        if time_range is not None:
+            msg["chunk_key"] += "&{}".format(time_range)
 
-    return json.dumps(msg)
+        # Temporarily used for existing upload queue test.
+        msg["z_tile"] = z_tile
 
-  @staticmethod
-  def decode(message_body):
-    """Decode a message from the upload queue"""
-    return NotImplemented
+        return json.dumps(msg)
 
-  @staticmethod
-  def encodeIngestMessage(supercuboid_key, message_id, receipt_handle):
-    """Enode a message for the ingest queue"""
-    return NotImplemented
+    @staticmethod
+    def decode(message_body):
+        """Decode a message from the upload queue"""
+        return NotImplemented
 
-  @staticmethod
-  def decodeIngestMessage(message):
-    """Delete a decode message"""
-    return NotImplemented
+    @staticmethod
+    def encodeIngestMessage(supercuboid_key, message_id, receipt_handle):
+        """Enode a message for the ingest queue"""
+        return NotImplemented
 
-  @staticmethod 
-  def encodeDeleteMessage(supercuboid_key, message_id, receipt_handle):
-    """Encode a delete message"""
-    return NotImplemented
+    @staticmethod
+    def decodeIngestMessage(message):
+        """Delete a decode message"""
+        return NotImplemented
 
-  @staticmethod
-  def decodeDeleteMessage(message):
-    """Delete a decode message"""
-    return NotImplemented
+    @staticmethod
+    def encodeDeleteMessage(supercuboid_key, message_id, receipt_handle):
+        """Encode a delete message"""
+        return NotImplemented
+
+    @staticmethod
+    def decodeDeleteMessage(message):
+        """Delete a decode message"""
+        return NotImplemented

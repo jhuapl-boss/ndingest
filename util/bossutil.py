@@ -17,6 +17,7 @@ from __future__ import absolute_import
 from __future__ import print_function
 import boto3
 from ndingest.settings.settings import Settings
+
 settings = Settings.load()
 import hashlib
 import json
@@ -25,21 +26,23 @@ from ndingest.ndbucket.tilebucket import TileBucket
 from ndingest.ndqueue.uploadqueue import UploadQueue
 import random
 
-INGEST_POLICY_NAME = '{}-client-policy-{}'
+INGEST_POLICY_NAME = "{}-client-policy-{}"
 TILE_INGEST = 0
 VOLUMETRIC_INGEST = 1
 
 # Test policies introduce a random number to avoid collisions between tests.
-TEST_INGEST_POLICY_NAME = '{}-test-{}-client-policy-{}'
+TEST_INGEST_POLICY_NAME = "{}-test-{}-client-policy-{}"
+
 
 class BossUtil(Util):
     # Static variable to hold random number added to test queue names.
     test_policy_id = -1
 
     @staticmethod
-    def generateCuboidKey(project_name, channel_name, resolution, morton_index, time_index=0):
-        """Generate the key for the supercube.  Not used by the Boss.
-        """
+    def generateCuboidKey(
+        project_name, channel_name, resolution, morton_index, time_index=0
+    ):
+        """Generate the key for the supercube.  Not used by the Boss."""
         return NotImplemented
 
     @staticmethod
@@ -57,7 +60,7 @@ class BossUtil(Util):
             (dict): A dictionary containing the components of the key
         """
         result = {}
-        parts = key.split('&')
+        parts = key.split("&")
         result["num_tiles"] = int(parts[1])
         result["collection"] = int(parts[2])
         result["experiment"] = int(parts[3])
@@ -85,7 +88,7 @@ class BossUtil(Util):
             (dict): A dictionary containing the components of the key
         """
         result = {}
-        parts = key.split('&')
+        parts = key.split("&")
         result["collection"] = int(parts[1])
         result["experiment"] = int(parts[2])
         result["channel_layer"] = int(parts[3])
@@ -99,10 +102,17 @@ class BossUtil(Util):
 
     @staticmethod
     def generate_ingest_policy(
-        job_id, upload_queue, tile_index_queue, bucket_name, 
-        region_name=settings.REGION_NAME, endpoint_url=None, description='', ingest_type=TILE_INGEST):
+        job_id,
+        upload_queue,
+        tile_index_queue,
+        bucket_name,
+        region_name=settings.REGION_NAME,
+        endpoint_url=None,
+        description="",
+        ingest_type=TILE_INGEST,
+    ):
         """Generate the combined IAM policy.
-       
+
         Policy allows receiving messages from the queue and writing to the tile bucket.
 
         Args:
@@ -122,10 +132,12 @@ class BossUtil(Util):
             (ValueError): if ingest_type invalid.
         """
         iam = boto3.resource(
-            'iam',
-            region_name=region_name, endpoint_url=endpoint_url, 
-            aws_access_key_id=settings.AWS_ACCESS_KEY_ID, 
-            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY)
+            "iam",
+            region_name=region_name,
+            endpoint_url=endpoint_url,
+            aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+        )
 
         if not settings.TEST_MODE:
             policy_name = INGEST_POLICY_NAME.format(settings.DOMAIN, job_id)
@@ -133,9 +145,14 @@ class BossUtil(Util):
             if BossUtil.test_policy_id == -1:
                 BossUtil.test_policy_id = random.randint(0, 999)
             policy_name = TEST_INGEST_POLICY_NAME.format(
-                settings.DOMAIN, BossUtil.test_policy_id, job_id)
+                settings.DOMAIN, BossUtil.test_policy_id, job_id
+            )
 
-        sqs_upload_actions = ["sqs:DeleteMessage", "sqs:ReceiveMessage", "sqs:GetQueueAttributes"]
+        sqs_upload_actions = [
+            "sqs:DeleteMessage",
+            "sqs:ReceiveMessage",
+            "sqs:GetQueueAttributes",
+        ]
 
         policy = {
             "Version": "2012-10-17",
@@ -145,47 +162,50 @@ class BossUtil(Util):
                     "Sid": "ClientUploadQueuePolicy",
                     "Effect": "Allow",
                     "Action": sqs_upload_actions,
-                    "Resource": upload_queue.arn
+                    "Resource": upload_queue.arn,
                 },
                 {
                     "Sid": "ClientTileBucketPolicy",
                     "Effect": "Allow",
                     "Action": ["s3:PutObject"],
-                    "Resource": TileBucket.buildArn(bucket_name)
-                }
-            ]
+                    "Resource": TileBucket.buildArn(bucket_name),
+                },
+            ],
         }
 
         if ingest_type == TILE_INGEST:
             sqs_index_actions = ["sqs:SendMessage"]
-            policy['Statement'].append(
+            policy["Statement"].append(
                 {
                     "Sid": "ClientIndexQueuePolicy",
                     "Effect": "Allow",
                     "Action": sqs_index_actions,
-                    "Resource": tile_index_queue.arn
-                })
+                    "Resource": tile_index_queue.arn,
+                }
+            )
         elif ingest_type == VOLUMETRIC_INGEST:
             pass
         else:
-            raise ValueError('Got unknown ingest_type value: {}'.format(ingest_type))
+            raise ValueError("Got unknown ingest_type value: {}".format(ingest_type))
 
         return iam.create_policy(
-            PolicyName=policy['Id'],
+            PolicyName=policy["Id"],
             PolicyDocument=json.dumps(policy),
             Path=settings.IAM_POLICY_PATH,
-            Description=description)
+            Description=description,
+        )
 
     @staticmethod
     def delete_ingest_policy(
-        job_id, region_name=settings.REGION_NAME, endpoint_url=None):
+        job_id, region_name=settings.REGION_NAME, endpoint_url=None
+    ):
         """Delete the IAM policy associated with the given job id.
 
         Args:
             job_id (int): Id of ingest job.
             region_name (optional[string]): AWS region.
             endpoint_url (string|None): Alternative URL boto3 should use for testing instead of connecting to AWS.
-            
+
         Returns:
             (bool): False if policy not found.
         """
@@ -194,15 +214,20 @@ class BossUtil(Util):
             name = INGEST_POLICY_NAME.format(settings.DOMAIN, job_id)
         else:
             name = TEST_INGEST_POLICY_NAME.format(
-                settings.DOMAIN, BossUtil.test_policy_id, job_id)
+                settings.DOMAIN, BossUtil.test_policy_id, job_id
+            )
 
         iam = boto3.resource(
-            'iam',
-            region_name=region_name, endpoint_url=endpoint_url, 
-            aws_access_key_id=settings.AWS_ACCESS_KEY_ID, 
-            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY)
+            "iam",
+            region_name=region_name,
+            endpoint_url=endpoint_url,
+            aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+        )
 
-        for policy in iam.policies.filter(Scope='Local', PathPrefix=settings.IAM_POLICY_PATH):
+        for policy in iam.policies.filter(
+            Scope="Local", PathPrefix=settings.IAM_POLICY_PATH
+        ):
             if policy.policy_name == name:
                 policy.delete()
                 return True

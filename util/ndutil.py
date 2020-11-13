@@ -17,12 +17,25 @@ from __future__ import absolute_import
 import hashlib
 from util.util import Util
 
+
 class NDUtil(Util):
+    @staticmethod
+    def generateCuboidKey(
+        project_name, channel_name, resolution, morton_index, time_index=0
+    ):
+        """Generate the key for the supercube"""
 
-  @staticmethod
-  def generateCuboidKey(project_name, channel_name, resolution, morton_index, time_index=0):
-    """Generate the key for the supercube"""
-
-    hashm = hashlib.md5()
-    hashm.update('{}&{}&{}&{}&{}'.format(project_name, channel_name, resolution, morton_index, time_index))
-    return '{}&{}&{}&{}&{}&{}'.format(hashm.hexdigest(), project_name, channel_name, resolution, morton_index, time_index)
+        hashm = hashlib.md5()
+        hashm.update(
+            "{}&{}&{}&{}&{}".format(
+                project_name, channel_name, resolution, morton_index, time_index
+            )
+        )
+        return "{}&{}&{}&{}&{}&{}".format(
+            hashm.hexdigest(),
+            project_name,
+            channel_name,
+            resolution,
+            morton_index,
+            time_index,
+        )

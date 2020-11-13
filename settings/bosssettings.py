@@ -14,11 +14,13 @@
 # limitations under the License.
 
 from .settings import Settings
+
 try:
     from ConfigParser import Error
 except:
     from configparser import Error
 import os
+
 
 class BossSettings(Settings):
     """Global settings for the Boss version of ndingest.
@@ -27,12 +29,11 @@ class BossSettings(Settings):
         _domain (string): Domain name that ndingest is running in.  Periods will be replaced by dashes for AWS naming compatibility (for queues, etc).  Lazily populated.
         _test_mode (bool): True if the environment variable NDINGEST_TEST set.
     """
-    
+
     def __init__(self, file_name, fp=None):
         super(BossSettings, self).__init__(file_name, fp)
         self._domain = None
-        self._test_mode = ('NDINGEST_TEST' in os.environ)
-            
+        self._test_mode = "NDINGEST_TEST" in os.environ
 
     def setPath(self):
         """Add path to other libraries"""
@@ -40,21 +41,21 @@ class BossSettings(Settings):
 
     @property
     def PROJECT_NAME(self):
-        return 'Boss'
-  
+        return "Boss"
+
     @property
     def REGION_NAME(self):
         """Defaults to us-east-1."""
         try:
-            return self.parser.get('aws', 'region')
+            return self.parser.get("aws", "region")
         except Error:
-            return 'us-east-1'
-  
+            return "us-east-1"
+
     @property
     def AWS_ACCESS_KEY_ID(self):
         """Defaults to None.  Normally only set this for testing."""
         try:
-            return self.parser.get('aws', 'access_key_id')
+            return self.parser.get("aws", "access_key_id")
         except Error:
             return None
 
@@ -62,65 +63,65 @@ class BossSettings(Settings):
     def AWS_SECRET_ACCESS_KEY(self):
         """Defaults to None.  Normally only set this for testing."""
         try:
-            return self.parser.get('aws', 'secret_key')
+            return self.parser.get("aws", "secret_key")
         except Error:
             return None
-  
+
     @property
     def S3_CUBOID_BUCKET(self):
         if self._test_mode:
-            return 'test-{}'.format(self.parser.get('aws', 'cuboid_bucket'))
-        return self.parser.get('aws', 'cuboid_bucket')
+            return "test-{}".format(self.parser.get("aws", "cuboid_bucket"))
+        return self.parser.get("aws", "cuboid_bucket")
 
     @property
     def S3_TILE_BUCKET(self):
         if self._test_mode:
-            return 'test-{}'.format(self.parser.get('aws', 'tile_bucket'))
-        return self.parser.get('aws', 'tile_bucket')
+            return "test-{}".format(self.parser.get("aws", "tile_bucket"))
+        return self.parser.get("aws", "tile_bucket")
 
     @property
     def DYNAMO_CUBOIDINDEX_TABLE(self):
         if self._test_mode:
-            return 'test_{}'.format(self.parser.get('aws', 'cuboid_index_table'))
-        return self.parser.get('aws', 'cuboid_index_table')
+            return "test_{}".format(self.parser.get("aws", "cuboid_index_table"))
+        return self.parser.get("aws", "cuboid_index_table")
 
     @property
     def DYNAMO_TILEINDEX_TABLE(self):
         if self._test_mode:
-            return 'test_{}'.format(self.parser.get('aws', 'tile_index_table'))
-        return self.parser.get('aws', 'tile_index_table')
+            return "test_{}".format(self.parser.get("aws", "tile_index_table"))
+        return self.parser.get("aws", "tile_index_table")
 
     @property
     def MAX_TASK_ID_SUFFIX(self):
-        return int(self.parser.get('aws', 'max_task_id_suffix'))
+        return int(self.parser.get("aws", "max_task_id_suffix"))
 
     @property
     def UPLOAD_TASK_QUEUE(self):
-        return self.parser.get('aws', 'upload_task_queue_url')
+        return self.parser.get("aws", "upload_task_queue_url")
 
     @property
     def UPLOAD_TASK_DEADLETTER_QUEUE(self):
-        return self.parser.get('aws', 'upload_task_deadletter_queue_url')
+        return self.parser.get("aws", "upload_task_deadletter_queue_url")
 
     @property
     def INGEST_QUEUE(self):
-        return self.parser.get('aws', 'ingest_queue_url')
+        return self.parser.get("aws", "ingest_queue_url")
 
     @property
     def INGEST_DEADLETTER_QUEUE(self):
-        return self.parser.get('aws', 'ingest_deadletter_queue_url')
+        return self.parser.get("aws", "ingest_deadletter_queue_url")
 
     @property
     def SUPER_CUBOID_SIZE(self):
-        return [int(i) for i in self.parser.get('spdb', 'SUPER_CUBOID_SIZE').split(',')]
+        return [int(i) for i in self.parser.get("spdb", "SUPER_CUBOID_SIZE").split(",")]
 
     @property
     def UPLOAD_TASK_QUEUE(self):
-        return self.parser.get('aws', 'upload_task_queue_url')
+        return self.parser.get("aws", "upload_task_queue_url")
 
     @property
     def UPLOAD_TASK_DEADLETTER_QUEUE(self):
-        return self.parser.get('aws', 'upload_task_deadletter_queue_url')
+        return self.parser.get("aws", "upload_task_deadletter_queue_url")
 
     @property
     def IAM_POLICY_PATH(self):
@@ -128,13 +129,13 @@ class BossSettings(Settings):
 
         Must return '/' or a string beginning and ending with '/'.
         """
-        return '/ingest/'
+        return "/ingest/"
 
     @property
     def DYNAMO_TEST_ENDPOINT(self):
         """URL of local DynamoDB instance for testing."""
         try:
-            return self.parser.get('testing', 'dynamo_endpoint')
+            return self.parser.get("testing", "dynamo_endpoint")
         except Error:
             return None
 
@@ -149,14 +150,14 @@ class BossSettings(Settings):
 
         For example: 'api.boss.io'
 
-        In the above example, 'api-boss-io' will be returned for 
+        In the above example, 'api-boss-io' will be returned for
         compatibility with AWS naming restrictions.
 
         Returns:
             (string): Periods will be replaced with dashes for compatibility with AWS naming restrictions.
         """
         if self._domain is None:
-            self._domain = self.parser.get('boss', 'domain').replace('.', '-')
+            self._domain = self.parser.get("boss", "domain").replace(".", "-")
 
         return self._domain
 

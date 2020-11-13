@@ -16,12 +16,14 @@ import unittest
 import six
 from ndingest.ndingestproj.bossingestproj import BossIngestProj
 
+
 class TestBossIngestProj(unittest.TestCase):
     def test_project_name(self):
         """Project name should be collection name & experiment name."""
-        prj = BossIngestProj('col1', 'exp1', 'chanA', '0', '123')
-        expected = 'col1&exp1'
+        prj = BossIngestProj("col1", "exp1", "chanA", "0", "123")
+        expected = "col1&exp1"
         self.assertEqual(expected, prj.project_name)
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     unittest.main()

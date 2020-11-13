@@ -20,7 +20,9 @@ from ndingest.util.bossutil import BossUtil
 
 
 class BossIngestProj(IngestProj):
-    def __init__(self, collection_name, experiment_name, channel_name, resolution, job_id):
+    def __init__(
+        self, collection_name, experiment_name, channel_name, resolution, job_id
+    ):
         """Constructor.
 
         Collection name and experiment name are joined with an & to form the
@@ -56,8 +58,12 @@ class BossIngestProj(IngestProj):
         """
         parts = BossUtil.decode_tile_key(tile_key)
         return cls(
-            parts['collection'], parts['experiment'], parts['channel_layer'],
-            parts['resolution'], None)
+            parts["collection"],
+            parts["experiment"],
+            parts["channel_layer"],
+            parts["resolution"],
+            None,
+        )
 
     @classmethod
     def fromSupercuboidKey(cls, supercuboid_key):
@@ -74,13 +80,16 @@ class BossIngestProj(IngestProj):
         """
         parts = BossUtil.decode_chunk_key(supercuboid_key)
         return cls(
-            parts['collection'], parts['experiment'], parts['channel_layer'],
-            parts['resolution'], None)
+            parts["collection"],
+            parts["experiment"],
+            parts["channel_layer"],
+            parts["resolution"],
+            None,
+        )
 
     @property
     def project_name(self):
-        """For the Boss, this is the collection name and the experiment name, combined.
-        """
+        """For the Boss, this is the collection name and the experiment name, combined."""
         return self._project_name
 
     @project_name.setter

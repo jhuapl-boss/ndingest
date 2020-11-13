@@ -13,8 +13,10 @@
 # limitations under the License.
 
 import sys
-sys.path.append('..')
+
+sys.path.append("..")
 from settings.settings import Settings
+
 settings = Settings.load()
 from nddyanmo.cuboidindexdb import CuboidIndexDB
 from nddyanmo.tileindexdb import TileIndexDB
@@ -22,52 +24,59 @@ from ndbucket.cuboidbucket import CuboidBucket
 from ndbucket.tilebucket import TileBucket
 from ndlambda.lambdainterface import LambdaInterface
 
+
 class InfraInterface(object):
-  
-  def __init__(self):
-    pass
+    def __init__(self):
+        pass
 
-  def createInfrastructure(self):
-    # create cuboid index table
-    CuboidIndexDB.createTable(endpoint_url=settings.DYNAMO_ENDPOINT)
-    # create the tile index table
-    TileIndexDB.createTable(endpoint_url=settings.DYNAMO_ENDPOINT)
-    # create the cuboid bucket
-    CuboidBucket.createBucket(endpoint_url=settings.S3_ENDPOINT)
-    # create the tile bucket
-    TileBucket.createBucket(endpoint_url=settings.S3_ENDPOINT)
-    # create lambda functions
-    for func_name in settings.LAMBDA_FUNCTION_LIST:
-      lambda_interface = LambdaInterface(func_name)
-      lambda_interface.createFunction()
+    def createInfrastructure(self):
+        # create cuboid index table
+        CuboidIndexDB.createTable(endpoint_url=settings.DYNAMO_ENDPOINT)
+        # create the tile index table
+        TileIndexDB.createTable(endpoint_url=settings.DYNAMO_ENDPOINT)
+        # create the cuboid bucket
+        CuboidBucket.createBucket(endpoint_url=settings.S3_ENDPOINT)
+        # create the tile bucket
+        TileBucket.createBucket(endpoint_url=settings.S3_ENDPOINT)
+        # create lambda functions
+        for func_name in settings.LAMBDA_FUNCTION_LIST:
+            lambda_interface = LambdaInterface(func_name)
+            lambda_interface.createFunction()
 
+    def deleteInfrastructure(self):
+        # delete cuboid index table
+        CuboidIndexDB.deleteTable(endpoint_url=settings.DYNAMO_ENDPOINT)
+        # delete the tile index table
+        TileIndexDB.deleteTable(endpoint_url=settings.DYNAMO_ENDPOINT)
+        # delete the cuboid bucket
+        CuboidBucket.deleteBucket(endpoint_url=settings.S3_ENDPOINT)
+        # delete the tile bucket
+        TileBucket.deleteBucket(endpoint_url=settings.S3_ENDPOINT)
+        # delete lambda functions
+        for func_name in settings.LAMBDA_FUNCTION_LIST:
+            lambda_interface = LambdaInterface(func_name)
+            lambda_interface.deleteFunction()
 
-  def deleteInfrastructure(self):
-    # delete cuboid index table
-    CuboidIndexDB.deleteTable(endpoint_url=settings.DYNAMO_ENDPOINT)
-    # delete the tile index table
-    TileIndexDB.deleteTable(endpoint_url=settings.DYNAMO_ENDPOINT)
-    # delete the cuboid bucket
-    CuboidBucket.deleteBucket(endpoint_url=settings.S3_ENDPOINT)
-    # delete the tile bucket
-    TileBucket.deleteBucket(endpoint_url=settings.S3_ENDPOINT)
-    # delete lambda functions
-    for func_name in settings.LAMBDA_FUNCTION_LIST:
-      lambda_interface = LambdaInterface(func_name)
-      lambda_interface.deleteFunction()
 
 def main():
-  parser = argparse.ArgumentParser(description='')
-  parser.add_argument('--action', dest='action', action='store', choices=['create', 'delete'], help='Action')
-  result = parser.parse_args()
+    parser = argparse.ArgumentParser(description="")
+    parser.add_argument(
+        "--action",
+        dest="action",
+        action="store",
+        choices=["create", "delete"],
+        help="Action",
+    )
+    result = parser.parse_args()
 
-  infra_interface = InfraInterface()
-  if result.action == 'create':
-    infra_interface.createInfrastructure()
-  elif result.action == 'delete':
-    infra_interface.deleteInfrastructure()
-  else:
-    raise ValueError("Error: Invalid value for action {}".format(result.action))
+    infra_interface = InfraInterface()
+    if result.action == "create":
+        infra_interface.createInfrastructure()
+    elif result.action == "delete":
+        infra_interface.deleteInfrastructure()
+    else:
+        raise ValueError("Error: Invalid value for action {}".format(result.action))
 
-if __name__ == '__main__':
-  main()
+
+if __name__ == "__main__":
+    main()

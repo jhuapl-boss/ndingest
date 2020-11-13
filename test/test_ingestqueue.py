@@ -15,40 +15,46 @@
 from __future__ import print_function
 from __future__ import absolute_import
 import sys
-sys.path.append('..')
+
+sys.path.append("..")
 from ndingest.settings.settings import Settings
+
 settings = Settings.load()
 import pytest
 from ndingest.ndqueue.ingestqueue import IngestQueue
 from ndingest.ndingestproj.ingestproj import IngestProj
+
 ProjClass = IngestProj.load()
-if settings.PROJECT_NAME == 'Boss':
-    nd_proj = ProjClass('testCol', 'kasthuri11', 'image', 0, 12)
+if settings.PROJECT_NAME == "Boss":
+    nd_proj = ProjClass("testCol", "kasthuri11", "image", 0, 12)
 else:
-    nd_proj = ProjClass('kasthuri11', 'image', '0')
+    nd_proj = ProjClass("kasthuri11", "image", "0")
 
 
-class Test_Ingest_Queue():
+class Test_Ingest_Queue:
+    def setup_class(self):
+        """Setup class parameters"""
+        if "SQS_ENDPOINT" in dir(settings):
+            self.endpoint_url = settings.SQS_ENDPOINT
+        else:
+            self.endpoint_url = None
+        IngestQueue.createQueue(nd_proj, endpoint_url=self.endpoint_url)
+        self.ingest_queue = IngestQueue(nd_proj, endpoint_url=self.endpoint_url)
 
-  def setup_class(self):
-    """Setup class parameters"""
-    if 'SQS_ENDPOINT' in dir(settings):
-      self.endpoint_url = settings.SQS_ENDPOINT
-    else:
-      self.endpoint_url = None
-    IngestQueue.createQueue(nd_proj, endpoint_url=self.endpoint_url)
-    self.ingest_queue = IngestQueue(nd_proj, endpoint_url=self.endpoint_url)
-  
-  def teardown_class(self):
-    """Teardown parameters"""
-    IngestQueue.deleteQueue(nd_proj, endpoint_url=self.endpoint_url)
+    def teardown_class(self):
+        """Teardown parameters"""
+        IngestQueue.deleteQueue(nd_proj, endpoint_url=self.endpoint_url)
 
-  def test_Message(self):
-    """Testing the upload queue"""
-    
-    supercuboid_key = 'kasthuri11&image&0&0'
-    self.ingest_queue.sendMessage(supercuboid_key)
-    for message_id, receipt_handle, message_body in self.ingest_queue.receiveMessage():
-      assert(supercuboid_key == message_body)
-      response = self.ingest_queue.deleteMessage(message_id, receipt_handle)
-      assert('Successful' in response)
+    def test_Message(self):
+        """Testing the upload queue"""
+
+        supercuboid_key = "kasthuri11&image&0&0"
+        self.ingest_queue.sendMessage(supercuboid_key)
+        for (
+            message_id,
+            receipt_handle,
+            message_body,
+        ) in self.ingest_queue.receiveMessage():
+            assert supercuboid_key == message_body
+            response = self.ingest_queue.deleteMessage(message_id, receipt_handle)
+            assert "Successful" in response

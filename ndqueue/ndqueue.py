@@ -16,11 +16,13 @@
 from __future__ import absolute_import
 from __future__ import print_function
 from ndingest.settings.settings import Settings
+
 settings = Settings.load()
 from abc import abstractmethod
 import boto3
 import botocore
 import json
+
 
 class NDQueue(object):
     """Base class for SQS queues that support ingest.
@@ -42,13 +44,17 @@ class NDQueue(object):
         self.endpoint_url = endpoint_url
         self.queue_name = queue_name
 
-        sqs = boto3.resource('sqs', region_name=region_name, endpoint_url=endpoint_url, aws_access_key_id=settings.AWS_ACCESS_KEY_ID, aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY)
+        sqs = boto3.resource(
+            "sqs",
+            region_name=region_name,
+            endpoint_url=endpoint_url,
+            aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+        )
         try:
-            self.queue = sqs.get_queue_by_name(
-                QueueName = queue_name
-            )
+            self.queue = sqs.get_queue_by_name(QueueName=queue_name)
         except botocore.exceptions.ClientError as e:
-            print (e)
+            print(e)
             raise
 
     @property
@@ -60,7 +66,6 @@ class NDQueue(object):
         """
         return self.queue.url
 
-
     @property
     def arn(self):
         """Gets the ARN of the queue.
@@ -68,8 +73,7 @@ class NDQueue(object):
         Returns:
           (string)
         """
-        return self.queue.attributes['QueueArn']
-
+        return self.queue.attributes["QueueArn"]
 
     @staticmethod
     @abstractmethod
@@ -83,16 +87,20 @@ class NDQueue(object):
 
     @classmethod
     def getNameGenerator(cls):
-        if settings.PROJECT_NAME == 'Neurodata':
+        if settings.PROJECT_NAME == "Neurodata":
             return cls.generateNeurodataQueueName
-        elif settings.PROJECT_NAME == 'Boss':
+        elif settings.PROJECT_NAME == "Boss":
             return cls.generateBossQueueName
         else:
-            print ("Unknown Project Name {}".format(settings.PROJECT_NAME))
-
+            print("Unknown Project Name {}".format(settings.PROJECT_NAME))
 
     @staticmethod
-    def deleteQueueByName(name, region_name=settings.REGION_NAME, endpoint_url=None, delete_deadletter_queue=False):
+    def deleteQueueByName(
+        name,
+        region_name=settings.REGION_NAME,
+        endpoint_url=None,
+        delete_deadletter_queue=False,
+    ):
         """Delete the named queue.
 
         Also delete the dead letter queue if delete_deadletter_queue is true.
@@ -104,7 +112,13 @@ class NDQueue(object):
             delete_deadletter_queue (optional[bool]): Also delete the dead letter queue.  Defaults to False.
         """
 
-        sqs = boto3.resource('sqs', region_name=region_name, endpoint_url=endpoint_url, aws_access_key_id=settings.AWS_ACCESS_KEY_ID, aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY)
+        sqs = boto3.resource(
+            "sqs",
+            region_name=region_name,
+            endpoint_url=endpoint_url,
+            aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+        )
 
         try:
             # try fetching queue first
@@ -116,9 +130,8 @@ class NDQueue(object):
             # delete the queue
             queue.delete()
         except Exception as e:
-            print (e)
+            print(e)
             raise
-
 
     def addDeadLetterQueue(self, max_receive_count, queue_arn=None):
         """Sets the dead letter queue.
@@ -136,48 +149,51 @@ class NDQueue(object):
         """
 
         sqs = boto3.resource(
-            'sqs',
-            region_name=self.region_name, endpoint_url=self.endpoint_url,
+            "sqs",
+            region_name=self.region_name,
+            endpoint_url=self.endpoint_url,
             aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
-            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY)
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+        )
 
         if queue_arn is not None:
             arn = queue_arn
             queue = NDQueue.findQueueByArn(sqs, arn)
             if queue is None:
-                msg = 'Queue {} not found.'.format(arn)
+                msg = "Queue {} not found.".format(arn)
                 print(msg)
                 raise RuntimeError(msg)
         else:
             # Create dead letter queue.
-            name = self.queue_name + '-dlq'
+            name = self.queue_name + "-dlq"
             sqs = boto3.resource(
-                'sqs',
-                region_name=self.region_name, endpoint_url=self.endpoint_url,
+                "sqs",
+                region_name=self.region_name,
+                endpoint_url=self.endpoint_url,
                 aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
-                aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY)
+                aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+            )
             try:
                 queue = sqs.create_queue(
                     QueueName=name,
-                    Attributes = {
-                        'DelaySeconds': '0',
-                        'MaximumMessageSize': '262144',
-                        'MessageRetentionPeriod': '1209600'   # 14 days.
-                    }
+                    Attributes={
+                        "DelaySeconds": "0",
+                        "MaximumMessageSize": "262144",
+                        "MessageRetentionPeriod": "1209600",  # 14 days.
+                    },
                 )
-                arn = queue.attributes['QueueArn']
+                arn = queue.attributes["QueueArn"]
             except Exception as e:
                 print(e)
                 raise
 
-        policy = {'maxReceiveCount': max_receive_count, 'deadLetterTargetArn': arn}
+        policy = {"maxReceiveCount": max_receive_count, "deadLetterTargetArn": arn}
 
         # Set dead letter policy on the queue.
-        self.queue.set_attributes(Attributes={'RedrivePolicy': json.dumps(policy)})
+        self.queue.set_attributes(Attributes={"RedrivePolicy": json.dumps(policy)})
 
         # Return the dead letter queue.
         return queue
-
 
     @staticmethod
     def deleteDeadLetterQueue(sqs, queue):
@@ -188,20 +204,23 @@ class NDQueue(object):
           queue (SQS.Queue): The queue that "owns" the dead letter queue.
         """
 
-        if 'RedrivePolicy' not in queue.attributes:
-            print('Delete failed - queue {} does not have a dead letter queue.'.format(queue.url))
+        if "RedrivePolicy" not in queue.attributes:
+            print(
+                "Delete failed - queue {} does not have a dead letter queue.".format(
+                    queue.url
+                )
+            )
             return
 
-        policy = json.loads(queue.attributes['RedrivePolicy'])
-        arn = policy['deadLetterTargetArn']
+        policy = json.loads(queue.attributes["RedrivePolicy"])
+        arn = policy["deadLetterTargetArn"]
 
         dlet_queue = NDQueue.findQueueByArn(sqs, arn)
         if dlet_queue is None:
-            print('Delete failed for {} - not found.'.format(arn))
+            print("Delete failed for {} - not found.".format(arn))
             return
 
         dlet_queue.delete()
-
 
     @staticmethod
     def findQueueByArn(sqs, arn):
@@ -215,11 +234,10 @@ class NDQueue(object):
           (SQS.Queue|None): None if queue not found.
         """
 
-        (_, name) = arn.rsplit(':', 1)
+        (_, name) = arn.rsplit(":", 1)
         return sqs.get_queue_by_name(QueueName=name)
 
-
-    def createPolicy(self, policy, name=None, description=''):
+    def createPolicy(self, policy, name=None, description=""):
         """Create a policy for this queue.
 
         The policy parameter defines actions allowed on the queue.  This policy
@@ -240,29 +258,31 @@ class NDQueue(object):
             (iam.Policy)
         """
         iam = boto3.resource(
-            'iam',
-            region_name=self.region_name, endpoint_url=self.endpoint_url,
+            "iam",
+            region_name=self.region_name,
+            endpoint_url=self.endpoint_url,
             aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
-            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY)
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+        )
 
-        full_policy = { 'Version': '2012-10-17', 'Statement': policy }
+        full_policy = {"Version": "2012-10-17", "Statement": policy}
 
         # Specify this queue as the resource for each policy statement.
         for statement in policy:
-            statement['Resource'] = self.queue.attributes['QueueArn']
+            statement["Resource"] = self.queue.attributes["QueueArn"]
 
         if name is None:
-            full_policy['Id'] = self.queue_name
+            full_policy["Id"] = self.queue_name
         else:
-            full_policy['Id'] = name
+            full_policy["Id"] = name
 
         doc = json.dumps(full_policy)
         return iam.create_policy(
-            PolicyName=full_policy['Id'],
+            PolicyName=full_policy["Id"],
             PolicyDocument=json.dumps(full_policy),
             Path=settings.IAM_POLICY_PATH,
-            Description=description)
-
+            Description=description,
+        )
 
     def deletePolicy(self, name=None):
         """Deletes the queue's policy.
@@ -278,17 +298,18 @@ class NDQueue(object):
 
         arn = self.getPolicyArn(policy_name)
         if arn is None:
-            raise RuntimeError('Policy {} could not be found.'.format(policy_name))
+            raise RuntimeError("Policy {} could not be found.".format(policy_name))
 
         iam = boto3.resource(
-            'iam',
-            region_name=self.region_name, endpoint_url=self.endpoint_url,
+            "iam",
+            region_name=self.region_name,
+            endpoint_url=self.endpoint_url,
             aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
-            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY)
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+        )
 
         policy = iam.Policy(arn)
         policy.delete()
-
 
     def getPolicyArn(self, name):
         """Find the named policy and return its Arn.
@@ -303,10 +324,12 @@ class NDQueue(object):
             (string|None): None if policy cannot be found.
         """
         iam = boto3.resource(
-            'iam',
-            region_name=self.region_name, endpoint_url=self.endpoint_url,
+            "iam",
+            region_name=self.region_name,
+            endpoint_url=self.endpoint_url,
             aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
-            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY)
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+        )
 
         for policy in iam.policies.all():
             if policy.policy_name == name:
@@ -314,19 +337,16 @@ class NDQueue(object):
 
         return None
 
-
     def sendMessage(self, message_body, delay_seconds=0):
         """Send message to the queue"""
         try:
             response = self.queue.send_message(
-                MessageBody = message_body,
-                DelaySeconds = delay_seconds
+                MessageBody=message_body, DelaySeconds=delay_seconds
             )
             return response
         except Exception as e:
-            print (e)
+            print(e)
             raise
-
 
     def sendBatchMessages(self, message_bodies, delay_seconds=0):
         """Send up to 10 messages at once to the queue.
@@ -347,39 +367,44 @@ class NDQueue(object):
         """
         num_msgs = len(message_bodies)
         if num_msgs > 10:
-            raise ValueError('Maximum 10 messages allowed, got {} messages'.format(
-                num_msgs))
+            raise ValueError(
+                "Maximum 10 messages allowed, got {} messages".format(num_msgs)
+            )
         elif num_msgs < 1:
-            raise ValueError('Got zero messages.')
+            raise ValueError("Got zero messages.")
 
         send_tries = 0
-        final_response = {'Successful': [], 'Failed': []}
+        final_response = {"Successful": [], "Failed": []}
         while send_tries < 3:
             # Try sending the batch of messages up to 3 times
             batch = []
             for idx, msg in enumerate(message_bodies):
-                batch.append({
-                    'Id': '{}'.format(idx),
-                    'MessageBody': msg,
-                    'DelaySeconds': delay_seconds
-                })
+                batch.append(
+                    {
+                        "Id": "{}".format(idx),
+                        "MessageBody": msg,
+                        "DelaySeconds": delay_seconds,
+                    }
+                )
 
             response = self.queue.send_messages(Entries=batch)
-            final_response['Successful'].extend(response['Successful'])
+            final_response["Successful"].extend(response["Successful"])
             send_tries += 1
             success = True
 
-            if 'Failed' in response:
-                if len(response['Failed']) > 0:
+            if "Failed" in response:
+                if len(response["Failed"]) > 0:
                     success = False
-                    final_response['Failed'] = response['Failed']
+                    final_response["Failed"] = response["Failed"]
                     print("BATCH SEND FAIL ON TRY: {}".format(send_tries))
                     print(response)
                     # had a message failure
                     temp_message_bodies = []
-                    for idx, failed_msg in enumerate(response['Failed']):
+                    for idx, failed_msg in enumerate(response["Failed"]):
                         print("SEND FAIL ID: {}".format(idx))
-                        temp_message_bodies.append(message_bodies[int(failed_msg['Id'])])
+                        temp_message_bodies.append(
+                            message_bodies[int(failed_msg["Id"])]
+                        )
 
                     message_bodies = temp_message_bodies
 
@@ -393,49 +418,43 @@ class NDQueue(object):
 
         try:
             message_list = self.queue.receive_messages(
-                MaxNumberOfMessages = number_of_messages
+                MaxNumberOfMessages=number_of_messages
             )
             # checking for empty responses
             return None if not message_list else message_list
         except Exception as e:
-            print (e)
+            print(e)
             raise
-
 
     def deleteMessage(self, message_id, receipt_handle, number_of_messages=1):
         """Delete message from queue"""
 
-
         # KL TODO Fix this for deleting multiple messages
         try:
             response = self.queue.delete_messages(
-                Entries = [
-                    {
-                        'Id' : message_id,
-                        'ReceiptHandle' : receipt_handle
-                    },
+                Entries=[
+                    {"Id": message_id, "ReceiptHandle": receipt_handle},
                 ]
             )
             # TODO KL Better handling for 400 aka when delete fails
-            if 'Failed' in response:
-                for msg in response['Failed']:
-                    print ('Delete failed: id: {}, code: {} - {}'.format(msg['Id'], msg['Code'], msg['Message']))
+            if "Failed" in response:
+                for msg in response["Failed"]:
+                    print(
+                        "Delete failed: id: {}, code: {} - {}".format(
+                            msg["Id"], msg["Code"], msg["Message"]
+                        )
+                    )
                 raise
             else:
                 return response
         except Exception as e:
-            print (e)
+            print(e)
             raise
-
 
     def _populateEntries(self, message_id_list, receipt_handle_list):
         """Populate a list of Entries"""
 
         entries = []
         for message_id, receipt_handle in zip(message_id_list, receipt_handle_list):
-            entries.append(
-                { 'Id' : message_id,
-                  'ReceiptHandle' : receipt_handle
-                  }
-            )
+            entries.append({"Id": message_id, "ReceiptHandle": receipt_handle})
         return entries

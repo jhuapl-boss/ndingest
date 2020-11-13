@@ -18,57 +18,62 @@ from __future__ import print_function
 import six
 from abc import ABCMeta, abstractmethod
 from ndingest.settings.settings import Settings
+
 settings = Settings.load()
+
 
 @six.add_metaclass(ABCMeta)
 class Serializer(object):
+    @staticmethod
+    def load():
+        """Factory method to fetch the correct serializer"""
+        if settings.PROJECT_NAME == "Neurodata":
+            from ndingest.ndqueue.ndserializer import NDSerializer
 
-  @staticmethod
-  def load():
-    """Factory method to fetch the correct serializer"""
-    if settings.PROJECT_NAME == 'Neurodata':
-      from ndingest.ndqueue.ndserializer import NDSerializer
-      return NDSerializer()
-    elif settings.PROJECT_NAME == 'Boss':
-      from ndingest.ndqueue.bossserializer import BossSerializer
-      return BossSerializer()
-    else:
-      err = "Incorrect Serializer {}".format(settings.PROJECT_NAME)
-      print (err)
-      raise RuntimeError(err)
+            return NDSerializer()
+        elif settings.PROJECT_NAME == "Boss":
+            from ndingest.ndqueue.bossserializer import BossSerializer
 
-  @staticmethod
-  @abstractmethod
-  def encodeUploadMessage(project_name, channel_name, resolution, x_tile, y_tile, z_tile, time_range=None):
-    """Encode a message for the upload queue"""
-    return NotImplemented
+            return BossSerializer()
+        else:
+            err = "Incorrect Serializer {}".format(settings.PROJECT_NAME)
+            print(err)
+            raise RuntimeError(err)
 
-  @staticmethod
-  @abstractmethod
-  def decode(message_body):
-    """Decode a message from the upload queue"""
-    return NotImplemented
+    @staticmethod
+    @abstractmethod
+    def encodeUploadMessage(
+        project_name, channel_name, resolution, x_tile, y_tile, z_tile, time_range=None
+    ):
+        """Encode a message for the upload queue"""
+        return NotImplemented
 
-  @staticmethod
-  @abstractmethod
-  def encodeIngestMessage(supercuboid_key, message_id, receipt_handle):
-    """Enode a message for the ingest queue"""
-    return NotImplemented
+    @staticmethod
+    @abstractmethod
+    def decode(message_body):
+        """Decode a message from the upload queue"""
+        return NotImplemented
 
-  @staticmethod
-  @abstractmethod
-  def decodeIngestMessage(message):
-    """Delete a decode message"""
-    return NotImplemented
+    @staticmethod
+    @abstractmethod
+    def encodeIngestMessage(supercuboid_key, message_id, receipt_handle):
+        """Enode a message for the ingest queue"""
+        return NotImplemented
 
-  @staticmethod 
-  @abstractmethod
-  def encodeDeleteMessage(supercuboid_key, message_id, receipt_handle):
-    """Encode a delete message"""
-    return NotImplemented
+    @staticmethod
+    @abstractmethod
+    def decodeIngestMessage(message):
+        """Delete a decode message"""
+        return NotImplemented
 
-  @staticmethod
-  @abstractmethod
-  def decodeDeleteMessage(message):
-    """Delete a decode message"""
-    return NotImplemented
+    @staticmethod
+    @abstractmethod
+    def encodeDeleteMessage(supercuboid_key, message_id, receipt_handle):
+        """Encode a delete message"""
+        return NotImplemented
+
+    @staticmethod
+    @abstractmethod
+    def decodeDeleteMessage(message):
+        """Delete a decode message"""
+        return NotImplemented

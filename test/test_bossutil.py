@@ -17,20 +17,23 @@ import unittest
 from ndingest.util.bossutil import BossUtil, TILE_INGEST, VOLUMETRIC_INGEST
 from ndingest.ndingestproj.bossingestproj import BossIngestProj
 from ndingest.settings.settings import Settings
+
 settings = Settings.load()
 import warnings
 
 
-@pytest.fixture(scope='function')
+@pytest.fixture(scope="function")
 def boss_util_fixtures(tile_bucket, sqs):
     job_id = 123
-    nd_proj = BossIngestProj('testCol', 'kasthuri11', 'image', 0, job_id)
+    nd_proj = BossIngestProj("testCol", "kasthuri11", "image", 0, job_id)
 
     from ndingest.ndqueue.uploadqueue import UploadQueue
+
     UploadQueue.createQueue(nd_proj)
     upload_queue = UploadQueue(nd_proj)
 
     from ndingest.ndqueue.tileindexqueue import TileIndexQueue
+
     TileIndexQueue.createQueue(nd_proj)
     tile_index_queue = TileIndexQueue(nd_proj)
 
@@ -41,9 +44,9 @@ def boss_util_fixtures(tile_bucket, sqs):
 
     UploadQueue.deleteQueue(nd_proj)
     TileIndexQueue.deleteQueue(nd_proj)
-    
 
-class TestBossUtil():
+
+class TestBossUtil:
     def _setup(self, boss_util_fixtures):
         """
         Create all member variables.  This was originally derived from
@@ -58,55 +61,85 @@ class TestBossUtil():
     def test_create_ingest_policy_tile(self, boss_util_fixtures):
         self._setup(boss_util_fixtures)
         policy = BossUtil.generate_ingest_policy(
-            self.job_id, self.upload_queue, self.tile_index_queue, self.tile_bucket.bucket.name, ingest_type=TILE_INGEST)
+            self.job_id,
+            self.upload_queue,
+            self.tile_index_queue,
+            self.tile_bucket.bucket.name,
+            ingest_type=TILE_INGEST,
+        )
         from ndingest.ndbucket.tilebucket import TileBucket
+
         try:
             assert settings.IAM_POLICY_PATH == policy.path
             assert policy.default_version is not None
-            statements = policy.default_version.document['Statement']
+            statements = policy.default_version.document["Statement"]
             assert 3 == len(statements)
             for stmt in statements:
-                if stmt['Sid'] == 'ClientUploadQueuePolicy':
-                    for perm in ["sqs:ReceiveMessage", "sqs:GetQueueAttributes", "sqs:DeleteMessage"]:
-                        assert perm in stmt['Action']
-                    assert len(stmt['Action']) == 3
-                    assert self.upload_queue.arn == stmt['Resource']
-                elif stmt['Sid'] == 'ClientTileBucketPolicy':
-                    assert "s3:PutObject" in stmt['Action']
-                    assert len(stmt['Action']) == 1
-                    assert TileBucket.buildArn(self.tile_bucket.bucket.name) == stmt['Resource']
-                elif stmt['Sid'] == 'ClientIndexQueuePolicy':
-                    assert "sqs:SendMessage" in stmt['Action']
-                    assert len(stmt['Action']) == 1
-                    assert self.tile_index_queue.arn == stmt['Resource']
+                if stmt["Sid"] == "ClientUploadQueuePolicy":
+                    for perm in [
+                        "sqs:ReceiveMessage",
+                        "sqs:GetQueueAttributes",
+                        "sqs:DeleteMessage",
+                    ]:
+                        assert perm in stmt["Action"]
+                    assert len(stmt["Action"]) == 3
+                    assert self.upload_queue.arn == stmt["Resource"]
+                elif stmt["Sid"] == "ClientTileBucketPolicy":
+                    assert "s3:PutObject" in stmt["Action"]
+                    assert len(stmt["Action"]) == 1
+                    assert (
+                        TileBucket.buildArn(self.tile_bucket.bucket.name)
+                        == stmt["Resource"]
+                    )
+                elif stmt["Sid"] == "ClientIndexQueuePolicy":
+                    assert "sqs:SendMessage" in stmt["Action"]
+                    assert len(stmt["Action"]) == 1
+                    assert self.tile_index_queue.arn == stmt["Resource"]
         finally:
             policy.delete()
 
     def test_create_ingest_policy_volumetric(self, boss_util_fixtures):
         self._setup(boss_util_fixtures)
         policy = BossUtil.generate_ingest_policy(
-            self.job_id, self.upload_queue, self.tile_index_queue, self.tile_bucket.bucket.name, ingest_type=VOLUMETRIC_INGEST)
+            self.job_id,
+            self.upload_queue,
+            self.tile_index_queue,
+            self.tile_bucket.bucket.name,
+            ingest_type=VOLUMETRIC_INGEST,
+        )
         from ndingest.ndbucket.tilebucket import TileBucket
+
         try:
             assert settings.IAM_POLICY_PATH == policy.path
             assert policy.default_version is not None
-            statements = policy.default_version.document['Statement']
+            statements = policy.default_version.document["Statement"]
             assert 2 == len(statements)
             for stmt in statements:
-                if stmt['Sid'] == 'ClientUploadQueuePolicy':
-                    for perm in ["sqs:ReceiveMessage", "sqs:GetQueueAttributes", "sqs:DeleteMessage"]:
-                        assert perm in stmt['Action']
-                    assert 3 == len(stmt['Action'])
-                    assert self.upload_queue.arn == stmt['Resource']
-                elif stmt['Sid'] == 'ClientTileBucketPolicy':
-                    assert "s3:PutObject" in stmt['Action']
-                    assert len(stmt['Action']) == 1
-                    assert TileBucket.buildArn(self.tile_bucket.bucket.name) == stmt['Resource']
+                if stmt["Sid"] == "ClientUploadQueuePolicy":
+                    for perm in [
+                        "sqs:ReceiveMessage",
+                        "sqs:GetQueueAttributes",
+                        "sqs:DeleteMessage",
+                    ]:
+                        assert perm in stmt["Action"]
+                    assert 3 == len(stmt["Action"])
+                    assert self.upload_queue.arn == stmt["Resource"]
+                elif stmt["Sid"] == "ClientTileBucketPolicy":
+                    assert "s3:PutObject" in stmt["Action"]
+                    assert len(stmt["Action"]) == 1
+                    assert (
+                        TileBucket.buildArn(self.tile_bucket.bucket.name)
+                        == stmt["Resource"]
+                    )
         finally:
             policy.delete()
 
     def test_delete_ingest_policy(self, boss_util_fixtures):
         self._setup(boss_util_fixtures)
         BossUtil.generate_ingest_policy(
-            self.job_id, self.upload_queue, self.tile_index_queue, self.tile_bucket.bucket.name)
+            self.job_id,
+            self.upload_queue,
+            self.tile_index_queue,
+            self.tile_bucket.bucket.name,
+        )
         assert BossUtil.delete_ingest_policy(self.job_id)

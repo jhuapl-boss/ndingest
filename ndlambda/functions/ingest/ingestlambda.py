@@ -15,8 +15,10 @@
 from __future__ import print_function
 from __future__ import absolute_import
 import sys
-sys.path.append('..')
+
+sys.path.append("..")
 from settings.settings import Settings
+
 settings = Settings.load()
 import urllib
 import blosc
@@ -35,46 +37,67 @@ from ndbucket.cuboidbucket import CuboidBucket
 from nddynamo.cuboidindexdb import CuboidIndexDB
 from ndqueue.ndserializer import NDSerializer
 from ndingestproj.ingestproj import IngestProj
+
 ProjClass = IngestProj.load()
 
+
 def lambda_handler(event, context):
-  """Arrange data in the state database and ready it for ingest"""
-  
-  # receive SNS notification event
-  # message_id, receipt_handle = ???
-  message = event['Records'][0]['Sns']['Message']
-  supercuboid_key, message_id, receipt_handle = NDSerializer.decodeIngestMessage(message)
+    """Arrange data in the state database and ready it for ingest"""
 
-  # create ndproj from SNS notification
-  nd_proj, (morton_index, time_index) = ProjClass.fromSupercuboidKey(supercuboid_key)
-  [x_tile, y_tile, z_tile] = MortonXYZ(morton_index)
+    # receive SNS notification event
+    # message_id, receipt_handle = ???
+    message = event["Records"][0]["Sns"]["Message"]
+    supercuboid_key, message_id, receipt_handle = NDSerializer.decodeIngestMessage(
+        message
+    )
 
-  # create a supercuboid from the slab
-  cube = Cube.getCube(settings.SUPER_CUBOID_SIZE, IMAGE, UINT8)
-  cube.zeros()
-  
-  cuboidindex_db = CuboidIndexDB(nd_proj.project_name, endpoint_url=settings.DYNAMO_ENDPOINT)
-  cuboid_bucket = CuboidBucket(nd_proj.project_name, endpoint_url=settings.S3_ENDPOINT)
+    # create ndproj from SNS notification
+    nd_proj, (morton_index, time_index) = ProjClass.fromSupercuboidKey(supercuboid_key)
+    [x_tile, y_tile, z_tile] = MortonXYZ(morton_index)
 
-  tile_bucket = TileBucket(nd_proj.project_name, endpoint_url=settings.S3_ENDPOINT)
-  # read all 64 tiles from bucket into a slab
-  for z_index in range(z_tile, settings.SUPER_CUBOID_SIZE[2], 1):
-    try:
-      image_data, message_id, receipt_handle = tile_bucket.getObject(nd_proj.channel_name, nd_proj.resolution, x_tile, y_tile, z_index, time_index)
-      cube.data[z_index, :, :] = np.asarray(Image.open(cStringIO.StringIO(image_data)))
-    except Exception as e:
-      print ("Executing exception")
-      pass
+    # create a supercuboid from the slab
+    cube = Cube.getCube(settings.SUPER_CUBOID_SIZE, IMAGE, UINT8)
+    cube.zeros()
 
-  # insert supercuboid if it has data
-  if cube.isNotZeros() or True:
-    cuboidindex_db.putItem(nd_proj.channel_name, nd_proj.resolution, x_tile, y_tile, z_tile)
-    cuboid_bucket.putObject(nd_proj.channel_name, nd_proj.resolution, morton_index, cube.toBlosc())
-  
-  # remove message from ingest queue
-  ingest_queue = IngestQueue(nd_proj, endpoint_url=settings.SQS_ENDPOINT)
-  ingest_queue.deleteMessage(message_id, receipt_handle)
+    cuboidindex_db = CuboidIndexDB(
+        nd_proj.project_name, endpoint_url=settings.DYNAMO_ENDPOINT
+    )
+    cuboid_bucket = CuboidBucket(
+        nd_proj.project_name, endpoint_url=settings.S3_ENDPOINT
+    )
 
-  # insert message to cleanup queue
-  cleanup_queue = CleanupQueue(nd_proj, endpoint_url=settings.SQS_ENDPOINT)
-  cleanup_queue.sendMessage(supercuboid_key)
+    tile_bucket = TileBucket(nd_proj.project_name, endpoint_url=settings.S3_ENDPOINT)
+    # read all 64 tiles from bucket into a slab
+    for z_index in range(z_tile, settings.SUPER_CUBOID_SIZE[2], 1):
+        try:
+            image_data, message_id, receipt_handle = tile_bucket.getObject(
+                nd_proj.channel_name,
+                nd_proj.resolution,
+                x_tile,
+                y_tile,
+                z_index,
+                time_index,
+            )
+            cube.data[z_index, :, :] = np.asarray(
+                Image.open(cStringIO.StringIO(image_data))
+            )
+        except Exception as e:
+            print("Executing exception")
+            pass
+
+    # insert supercuboid if it has data
+    if cube.isNotZeros() or True:
+        cuboidindex_db.putItem(
+            nd_proj.channel_name, nd_proj.resolution, x_tile, y_tile, z_tile
+        )
+        cuboid_bucket.putObject(
+            nd_proj.channel_name, nd_proj.resolution, morton_index, cube.toBlosc()
+        )
+
+    # remove message from ingest queue
+    ingest_queue = IngestQueue(nd_proj, endpoint_url=settings.SQS_ENDPOINT)
+    ingest_queue.deleteMessage(message_id, receipt_handle)
+
+    # insert message to cleanup queue
+    cleanup_queue = CleanupQueue(nd_proj, endpoint_url=settings.SQS_ENDPOINT)
+    cleanup_queue.sendMessage(supercuboid_key)

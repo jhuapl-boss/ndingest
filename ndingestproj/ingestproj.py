@@ -17,75 +17,78 @@ from __future__ import absolute_import
 import six
 from abc import ABCMeta, abstractmethod
 from ndingest.settings.settings import Settings
+
 settings = Settings.load()
+
 
 @six.add_metaclass(ABCMeta)
 class IngestProj(object):
+    @staticmethod
+    def load():
+        """Factory to load the correct ndproj type"""
+        if settings.PROJECT_NAME == "Neurodata":
+            from ndingest.ndingestproj.ndingestproj import NDIngestProj
 
-  @staticmethod
-  def load():
-    """Factory to load the correct ndproj type"""
-    if settings.PROJECT_NAME == 'Neurodata':
-      from ndingest.ndingestproj.ndingestproj import NDIngestProj
-      return NDIngestProj
-    elif settings.PROJECT_NAME == 'Boss':
-      from ndingest.ndingestproj.bossingestproj import BossIngestProj
-      return BossIngestProj
-    else:
-      print ("Unknown Project-type {}".format(project_type))
-      raise
+            return NDIngestProj
+        elif settings.PROJECT_NAME == "Boss":
+            from ndingest.ndingestproj.bossingestproj import BossIngestProj
 
-  @classmethod
-  def fromTileKey(cls, tile_key):
-    """Create a ndproj from supercuboid_key"""
-    return NotImplemented
+            return BossIngestProj
+        else:
+            print("Unknown Project-type {}".format(project_type))
+            raise
 
-  def generateProjectInfo(self):
-    return list(six.itervalues(self.__dict__))
-  
-  @classmethod
-  @abstractmethod
-  def fromTileKey(cls, tile_key):
-    """Create a ndproj from tile key"""
-    return NotImplemented
+    @classmethod
+    def fromTileKey(cls, tile_key):
+        """Create a ndproj from supercuboid_key"""
+        return NotImplemented
 
-  @classmethod
-  @abstractmethod
-  def fromSupercuboidKey(cls, supercuboid_key):
-    """Create a ndproj from supercuboid_key"""
-    return NotImplemented
-  
-  @property
-  @abstractmethod
-  def project_name(self):
-    return NotImplemented
-    return self._project_name
-  
-  @project_name.setter
-  @abstractmethod
-  def project_name(self, value):
-    return NotImplemented
-    self._project_name = value
+    def generateProjectInfo(self):
+        return list(six.itervalues(self.__dict__))
 
-  @property 
-  @abstractmethod
-  def channel_name(self):
-    return NotImplemented
-    return self._channel_name
+    @classmethod
+    @abstractmethod
+    def fromTileKey(cls, tile_key):
+        """Create a ndproj from tile key"""
+        return NotImplemented
 
-  @channel_name.setter
-  @abstractmethod
-  def channel_name(self, value):
-    return NotImplemented
-    self._channel_name = value
+    @classmethod
+    @abstractmethod
+    def fromSupercuboidKey(cls, supercuboid_key):
+        """Create a ndproj from supercuboid_key"""
+        return NotImplemented
 
-  @property
-  @abstractmethod
-  def resolution(self):
-    return NotImplemented
-    return self._resolution
+    @property
+    @abstractmethod
+    def project_name(self):
+        return NotImplemented
+        return self._project_name
 
-  @resolution.setter
-  @abstractmethod
-  def resolution(self, value):
-    return NotImplemented
+    @project_name.setter
+    @abstractmethod
+    def project_name(self, value):
+        return NotImplemented
+        self._project_name = value
+
+    @property
+    @abstractmethod
+    def channel_name(self):
+        return NotImplemented
+        return self._channel_name
+
+    @channel_name.setter
+    @abstractmethod
+    def channel_name(self, value):
+        return NotImplemented
+        self._channel_name = value
+
+    @property
+    @abstractmethod
+    def resolution(self):
+        return NotImplemented
+        return self._resolution
+
+    @resolution.setter
+    @abstractmethod
+    def resolution(self, value):
+        return NotImplemented

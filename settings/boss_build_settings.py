@@ -24,9 +24,10 @@ import os
 NDINGEST_SETTINGS_FOLDER = os.path.dirname(os.path.realpath(__file__))
 
 # Template used for ndingest settings.ini generation.
-NDINGEST_SETTINGS_TEMPLATE = NDINGEST_SETTINGS_FOLDER + '/settings.ini.apl'
+NDINGEST_SETTINGS_TEMPLATE = NDINGEST_SETTINGS_FOLDER + "/settings.ini.apl"
 
-BOSS_CONFIG = '/etc/boss/boss.config'
+BOSS_CONFIG = "/etc/boss/boss.config"
+
 
 def create_settings(tmpl_fp, boss_fp):
     """
@@ -40,22 +41,22 @@ def create_settings(tmpl_fp, boss_fp):
     nd_config = configparser.ConfigParser()
     nd_config.read_file(tmpl_fp)
 
-    nd_config['boss']['domain'] = boss_config['system']['fqdn'].split('.', 1)[1]
+    nd_config["boss"]["domain"] = boss_config["system"]["fqdn"].split(".", 1)[1]
 
-    nd_config['aws']['region'] = 'us-east-1' # Hardcoded for testing
-    nd_config['aws']['tile_bucket'] = boss_config['aws']['tile_bucket']
-    nd_config['aws']['cuboid_bucket'] = boss_config['aws']['cuboid_bucket']
-    nd_config['aws']['tile_index_table'] = boss_config['aws']['tile-index-table']
-    nd_config['aws']['cuboid_index_table'] = boss_config['aws']['s3-index-table']
-    nd_config['aws']['max_task_id_suffix'] = '100'
+    nd_config["aws"]["region"] = "us-east-1"  # Hardcoded for testing
+    nd_config["aws"]["tile_bucket"] = boss_config["aws"]["tile_bucket"]
+    nd_config["aws"]["cuboid_bucket"] = boss_config["aws"]["cuboid_bucket"]
+    nd_config["aws"]["tile_index_table"] = boss_config["aws"]["tile-index-table"]
+    nd_config["aws"]["cuboid_index_table"] = boss_config["aws"]["s3-index-table"]
+    nd_config["aws"]["max_task_id_suffix"] = "100"
 
-    nd_config['spdb']['SUPER_CUBOID_SIZE'] = ', '.join(str(x) for x in CUBOIDSIZE[0])
+    nd_config["spdb"]["SUPER_CUBOID_SIZE"] = ", ".join(str(x) for x in CUBOIDSIZE[0])
 
-    with open(NDINGEST_SETTINGS_FOLDER + '/settings.ini', 'w') as out:
+    with open(NDINGEST_SETTINGS_FOLDER + "/settings.ini", "w") as out:
         nd_config.write(out)
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     with open(NDINGEST_SETTINGS_TEMPLATE) as nd_tmpl:
         with open(BOSS_CONFIG) as boss_cfg:
             create_settings(nd_tmpl, boss_cfg)
-

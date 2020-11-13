@@ -15,6 +15,7 @@
 from __future__ import print_function
 from __future__ import absolute_import
 from settings.settings import Settings
+
 settings = Settings.load()
 import urllib
 import boto3
@@ -23,32 +24,38 @@ from ndqueue.uploadqueue import UploadQueue
 from ndqueue.ingestqueue import IngestQueue
 from nddynamo.tileindexdb import TileIndexDB
 from ndbucket.tilebucket import TileBucket
-from ndingestproj.ndingestproj import NDIngestProj 
+from ndingestproj.ndingestproj import NDIngestProj
 
 
 def lambda_handler(event, context):
-  """Arrange data in the state database and ready it for ingest"""
+    """Arrange data in the state database and ready it for ingest"""
 
-  # extract bucket name and object key from the event
-  bucket = event['Records'][0]['s3']['bucket']['name']
-  tile_key = urllib.unquote_plus(event['Records'][0]['s3']['object']['key']).decode('utf8')
+    # extract bucket name and object key from the event
+    bucket = event["Records"][0]["s3"]["bucket"]["name"]
+    tile_key = urllib.unquote_plus(event["Records"][0]["s3"]["object"]["key"]).decode(
+        "utf8"
+    )
 
-  nd_proj, tile_args = NDIngestProj.fromTileKey(tile_key)
-  
-  # update value in the dynamo table
-  tileindex_db = TileIndexDB(nd_proj.project_name, endpoint_url=settings.DYNAMO_ENDPOINT)
-  supercuboid_key, supercuboid_ready = tileindex_db.putItem(nd_proj.channel_name, nd_proj.resolution, *tile_args)
+    nd_proj, tile_args = NDIngestProj.fromTileKey(tile_key)
 
-  # ingest the supercuboid if we have all the tiles
-  if supercuboid_ready:
-    # insert a new job in the insert queue if we have all the tiles
-    ingest_queue = IngestQueue(nd_proj, endpoint_url=settings.SQS_ENDPOINT)
-    ingest_queue.sendMessage(supercuboid_key)
-  
-  # fetch message_id and receipt_handle from the s3 object
-  tile_bucket = TileBucket(nd_proj.project_name, endpoint_url=settings.S3_ENDPOINT)
-  message_id, receipt_handle = tile_bucket.getMetadata(tile_key)
+    # update value in the dynamo table
+    tileindex_db = TileIndexDB(
+        nd_proj.project_name, endpoint_url=settings.DYNAMO_ENDPOINT
+    )
+    supercuboid_key, supercuboid_ready = tileindex_db.putItem(
+        nd_proj.channel_name, nd_proj.resolution, *tile_args
+    )
 
-  # delete message from upload queue
-  upload_queue = UploadQueue(nd_proj, endpoint_url=settings.SQS_ENDPOINT)
-  upload_queue.deleteMessage(message_id, receipt_handle)
+    # ingest the supercuboid if we have all the tiles
+    if supercuboid_ready:
+        # insert a new job in the insert queue if we have all the tiles
+        ingest_queue = IngestQueue(nd_proj, endpoint_url=settings.SQS_ENDPOINT)
+        ingest_queue.sendMessage(supercuboid_key)
+
+    # fetch message_id and receipt_handle from the s3 object
+    tile_bucket = TileBucket(nd_proj.project_name, endpoint_url=settings.S3_ENDPOINT)
+    message_id, receipt_handle = tile_bucket.getMetadata(tile_key)
+
+    # delete message from upload queue
+    upload_queue = UploadQueue(nd_proj, endpoint_url=settings.SQS_ENDPOINT)
+    upload_queue.deleteMessage(message_id, receipt_handle)

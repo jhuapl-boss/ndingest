@@ -18,26 +18,31 @@ from __future__ import absolute_import
 from abc import ABCMeta, abstractmethod
 import six
 from ndingest.settings.settings import Settings
+
 settings = Settings.load()
+
 
 @six.add_metaclass(ABCMeta)
 class Util(object):
+    @staticmethod
+    def load():
+        """Factory method to load the correct util file"""
+        if settings.PROJECT_NAME == "Neurodata":
+            from ndingest.util.ndutil import NDUtil
 
-  @staticmethod
-  def load():
-    """Factory method to load the correct util file"""
-    if settings.PROJECT_NAME == 'Neurodata':
-      from ndingest.util.ndutil import NDUtil
-      return NDUtil
-    elif settings.PROJECT_NAME == 'Boss':
-      from ndingest.util.bossutil import BossUtil
-      return BossUtil
-    else:
-      print('Unknown project name {}'.format(settings.PROJECT_NAME ))
-      raise
+            return NDUtil
+        elif settings.PROJECT_NAME == "Boss":
+            from ndingest.util.bossutil import BossUtil
 
-  @staticmethod
-  @abstractmethod
-  def generateCuboidKey(project_name, channel_name, resolution, morton_index, time_index=0):
-    """Generate the cuboid key"""
-    return NotImplemented
+            return BossUtil
+        else:
+            print("Unknown project name {}".format(settings.PROJECT_NAME))
+            raise
+
+    @staticmethod
+    @abstractmethod
+    def generateCuboidKey(
+        project_name, channel_name, resolution, morton_index, time_index=0
+    ):
+        """Generate the cuboid key"""
+        return NotImplemented

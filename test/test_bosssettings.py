@@ -16,6 +16,7 @@ import unittest
 from ndingest.settings.bosssettings import BossSettings
 from six import StringIO
 
+
 class TestBossSettings(unittest.TestCase):
     def setUp(self):
         self.base_config = """
@@ -29,7 +30,7 @@ domain = test.boss.io
 
     def test_region_default(self):
         settings = BossSettings(None, self.fp)
-        self.assertEqual('us-east-1', settings.REGION_NAME)
+        self.assertEqual("us-east-1", settings.REGION_NAME)
 
     def test_access_key_id_default(self):
         settings = BossSettings(None, self.fp)
@@ -41,8 +42,8 @@ domain = test.boss.io
 
     def test_domain_no_periods(self):
         settings = BossSettings(None, self.fp)
-        self.assertEqual('test-boss-io', settings.DOMAIN)
+        self.assertEqual("test-boss-io", settings.DOMAIN)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

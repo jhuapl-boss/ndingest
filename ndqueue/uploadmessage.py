@@ -15,21 +15,19 @@
 from ndmessage import NDMessage
 import boto3
 
+
 class UploadMessage(NDMessage):
+    def __init__(self, message):
+        self.message
 
-  def __init__(self, message):
-    self.message
+    @property
+    def message_id(self):
+        return self.message.message_id
 
-  @property
-  def message_id(self):
-    return self.message.message_id
+    @property
+    def receipt_handle(self):
+        return None
 
-  @property
-  def receipt_handle(self):
-    return None
-
-  @receipt_handle.setter
-  def receipt_handle(self, value):
-    pass
-
-
+    @receipt_handle.setter
+    def receipt_handle(self, value):
+        pass

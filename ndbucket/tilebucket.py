@@ -25,8 +25,9 @@ settings = Settings.load()
 
 
 class TileBucket:
-
-    def __init__(self, project_name, region_name=settings.REGION_NAME, endpoint_url=None):
+    def __init__(
+        self, project_name, region_name=settings.REGION_NAME, endpoint_url=None
+    ):
         """Create resource for the upload queue"""
 
         self.region_name = region_name
@@ -34,12 +35,16 @@ class TileBucket:
         bucket_name = TileBucket.getBucketName()
         self.project_name = project_name
         self.s3 = boto3.resource(
-            's3', region_name=region_name, endpoint_url=endpoint_url,
-            aws_access_key_id=settings.AWS_ACCESS_KEY_ID, aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY)
+            "s3",
+            region_name=region_name,
+            endpoint_url=endpoint_url,
+            aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+        )
         try:
             self.bucket = self.s3.Bucket(bucket_name)
         except botocore.exceptions.ClientError as e:
-            print (e)
+            print(e)
             raise
 
     @staticmethod
@@ -48,16 +53,18 @@ class TileBucket:
 
         bucket_name = TileBucket.getBucketName()
         s3 = boto3.resource(
-            's3', region_name=region_name, endpoint_url=endpoint_url,
-            aws_access_key_id=settings.AWS_ACCESS_KEY_ID, aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY)
+            "s3",
+            region_name=region_name,
+            endpoint_url=endpoint_url,
+            aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+        )
         bucket = s3.Bucket(bucket_name)
         try:
             # creating the bucket
-            response = bucket.create(
-                ACL = 'private'
-            )
+            response = bucket.create(ACL="private")
         except Exception as e:
-            print (e)
+            print(e)
             raise
 
     @staticmethod
@@ -66,14 +73,18 @@ class TileBucket:
 
         bucket_name = TileBucket.getBucketName()
         s3 = boto3.resource(
-            's3', region_name=region_name, endpoint_url=endpoint_url,
-            aws_access_key_id=settings.AWS_ACCESS_KEY_ID, aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY)
+            "s3",
+            region_name=region_name,
+            endpoint_url=endpoint_url,
+            aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+        )
         bucket = s3.Bucket(bucket_name)
         try:
             # deleting the bucket
             response = bucket.delete()
         except Exception as e:
-            print (e)
+            print(e)
             raise
 
     @staticmethod
@@ -81,18 +92,39 @@ class TileBucket:
         """Generate the bucket name"""
         return settings.S3_TILE_BUCKET
 
-    def encodeObjectKey(self, channel_name, resolution, x_index, y_index, z_index, t_index=0):
+    def encodeObjectKey(
+        self, channel_name, resolution, x_index, y_index, z_index, t_index=0
+    ):
         """Generate the key for the file in scratch space"""
         hashm = hashlib.md5()
-        hashm.update('{}&{}&{}&{}&{}&{}&{}'.format(self.project_name, channel_name, resolution, x_index, y_index, z_index, t_index).encode('utf-8'))
-        return '{}&{}&{}&{}&{}&{}&{}&{}'.format(hashm.hexdigest(), self.project_name, channel_name, resolution, x_index, y_index, z_index, t_index)
+        hashm.update(
+            "{}&{}&{}&{}&{}&{}&{}".format(
+                self.project_name,
+                channel_name,
+                resolution,
+                x_index,
+                y_index,
+                z_index,
+                t_index,
+            ).encode("utf-8")
+        )
+        return "{}&{}&{}&{}&{}&{}&{}&{}".format(
+            hashm.hexdigest(),
+            self.project_name,
+            channel_name,
+            resolution,
+            x_index,
+            y_index,
+            z_index,
+            t_index,
+        )
 
     @staticmethod
     def decodeObjectKey(object_key):
         """Decode an object key"""
-        return object_key.split('&')
+        return object_key.split("&")
 
-    def createPolicy(self, policy, name, folder=None, description=''):
+    def createPolicy(self, policy, name, folder=None, description=""):
         """Create an IAM policy for the bucket.
 
         The policy parameter defines actions allowed on the bucket.  This policy
@@ -121,28 +153,30 @@ class TileBucket:
             (iam.Policy)
         """
         iam = boto3.resource(
-            'iam',
-            region_name=self.region_name, endpoint_url=self.endpoint_url,
+            "iam",
+            region_name=self.region_name,
+            endpoint_url=self.endpoint_url,
             aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
-            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY)
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+        )
 
-        full_policy = { 'Version': '2012-10-17', 'Statement': policy }
+        full_policy = {"Version": "2012-10-17", "Statement": policy}
 
         arn = TileBucket.buildArn(self.bucket.name, folder)
 
         # Specify this bucket as the resource for each policy statement.
         for statement in policy:
-            statement['Resource'] = arn
+            statement["Resource"] = arn
 
-        full_policy['Id'] = name
+        full_policy["Id"] = name
 
         doc = json.dumps(full_policy)
         return iam.create_policy(
-            PolicyName=full_policy['Id'],
+            PolicyName=full_policy["Id"],
             PolicyDocument=json.dumps(full_policy),
             Path=settings.IAM_POLICY_PATH,
-            Description=description)
-
+            Description=description,
+        )
 
     @staticmethod
     def buildArn(bucket_name, folder=None):
@@ -157,19 +191,18 @@ class TileBucket:
         Returns:
           (string)
         """
-        arn = 'arn:aws:s3:::' + bucket_name
+        arn = "arn:aws:s3:::" + bucket_name
         if folder is not None:
-            if folder[0] != '/':
-                arn += '/'
+            if folder[0] != "/":
+                arn += "/"
             arn += folder
-            if not folder.endswith('/'):
-                arn += '/'
-            arn += '*'
+            if not folder.endswith("/"):
+                arn += "/"
+            arn += "*"
         else:
-            arn += '/*'
+            arn += "/*"
 
         return arn
-
 
     def deletePolicy(self, name):
         """Deletes the queue's policy.
@@ -180,17 +213,18 @@ class TileBucket:
 
         arn = self.getPolicyArn(name)
         if arn is None:
-            raise RuntimeError('Policy {} could not be found.'.format(name))
+            raise RuntimeError("Policy {} could not be found.".format(name))
 
         iam = boto3.resource(
-            'iam',
-            region_name=self.region_name, endpoint_url=self.endpoint_url,
+            "iam",
+            region_name=self.region_name,
+            endpoint_url=self.endpoint_url,
             aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
-            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY)
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+        )
 
         policy = iam.Policy(arn)
         policy.delete()
-
 
     def getPolicyArn(self, name):
         """Find the named policy and return its Arn.
@@ -205,10 +239,12 @@ class TileBucket:
             (string|None): None if policy cannot be found.
         """
         iam = boto3.resource(
-            'iam',
-            region_name=self.region_name, endpoint_url=self.endpoint_url,
+            "iam",
+            region_name=self.region_name,
+            endpoint_url=self.endpoint_url,
             aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
-            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY)
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+        )
 
         for policy in iam.policies.all():
             if policy.policy_name == name:
@@ -216,27 +252,36 @@ class TileBucket:
 
         return None
 
-
-    def putObject(self, tile_handle, channel_name, resolution, x_tile, y_tile, z_tile, message_id, receipt_handle, time=0):
+    def putObject(
+        self,
+        tile_handle,
+        channel_name,
+        resolution,
+        x_tile,
+        y_tile,
+        z_tile,
+        message_id,
+        receipt_handle,
+        time=0,
+    ):
         """Put object in the upload bucket"""
 
         # generate the key
-        tile_key = self.encodeObjectKey(channel_name, resolution, x_tile, y_tile, z_tile, time)
+        tile_key = self.encodeObjectKey(
+            channel_name, resolution, x_tile, y_tile, z_tile, time
+        )
 
         try:
             response = self.bucket.put_object(
-                ACL = 'private',
-                Body = tile_handle,
-                Key = tile_key,
-                Metadata = {
-                    'message_id' : message_id,
-                    'receipt_handle' : receipt_handle
-                },
-                StorageClass = 'STANDARD'
+                ACL="private",
+                Body=tile_handle,
+                Key=tile_key,
+                Metadata={"message_id": message_id, "receipt_handle": receipt_handle},
+                StorageClass="STANDARD",
             )
             return response
         except Exception as e:
-            print (e)
+            print(e)
             raise
 
     def getObjectByKey(self, tile_key):
@@ -261,22 +306,29 @@ class TileBucket:
             s3_obj = self.s3.Object(self.bucket.name, tile_key)
             response = s3_obj.get()
             if "metadata" in response["Metadata"]:
-                metadata = json.loads(response['Metadata']['metadata'])
+                metadata = json.loads(response["Metadata"]["metadata"])
             else:
                 metadata = {}
-            return response['Body'].read(), response['Metadata']['message_id'], response['Metadata']['receipt_handle'], metadata
+            return (
+                response["Body"].read(),
+                response["Metadata"]["message_id"],
+                response["Metadata"]["receipt_handle"],
+                metadata,
+            )
         except botocore.exceptions.ClientError as ce:
-            error_code = ce.response['Error'].get('Code', 'Unknown')
-            if error_code == 'NoSuchKey':
-                raise KeyError('Tile bucket key: {} not found'.format(tile_key))
+            error_code = ce.response["Error"].get("Code", "Unknown")
+            if error_code == "NoSuchKey":
+                raise KeyError("Tile bucket key: {} not found".format(tile_key))
             raise
         except Exception as e:
-            print (e)
+            print(e)
             raise
 
     def getObject(self, channel_name, resolution, x_tile, y_tile, z_tile, time_index=0):
         """Get object from the upload bucket"""
-        tile_key = self.encodeObjectKey(channel_name, resolution, x_tile, y_tile, z_tile, time_index)
+        tile_key = self.encodeObjectKey(
+            channel_name, resolution, x_tile, y_tile, z_tile, time_index
+        )
         return self.getObjectByKey(tile_key)
 
     def getMetadata(self, object_key):
@@ -288,10 +340,10 @@ class TileBucket:
         s3_obj = self.s3.Object(self.bucket.name, object_key)
         response = s3_obj.metadata
         if response:
-            if 'metadata' in response:
-                metadata = json.loads(response['metadata'])
-            msg_id = response['message_id']
-            rx_handle = response['receipt_handle']
+            if "metadata" in response:
+                metadata = json.loads(response["metadata"])
+            msg_id = response["message_id"]
+            rx_handle = response["receipt_handle"]
 
         return msg_id, rx_handle, metadata
 
@@ -313,7 +365,7 @@ class TileBucket:
             # }
             # )
         except Exception as e:
-            print (e)
+            print(e)
             raise
 
     def getAllObjects(self):
@@ -322,5 +374,5 @@ class TileBucket:
         try:
             return self.bucket.objects.all()
         except Exception as e:
-            print (e)
+            print(e)
             raise

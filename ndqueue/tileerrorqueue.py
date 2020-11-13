@@ -19,6 +19,7 @@ import boto3
 import random
 from ndingest.settings.settings import Settings
 from ndingest.ndqueue.ndqueue import NDQueue
+
 settings = Settings.load()
 
 """
@@ -35,21 +36,25 @@ class TileErrorQueue(NDQueue):
         """Create resources for the queue"""
 
         queue_name = TileErrorQueue.generateQueueName(nd_proj)
-        super(TileErrorQueue, self).__init__(queue_name, region_name=region_name, endpoint_url=endpoint_url)
+        super(TileErrorQueue, self).__init__(
+            queue_name, region_name=region_name, endpoint_url=endpoint_url
+        )
 
     @staticmethod
     def generateNeurodataQueueName(nd_proj):
-        return '-'.join(nd_proj.generateProjectInfo() + ['ERROR']).replace('&', '-')
+        return "-".join(nd_proj.generateProjectInfo() + ["ERROR"]).replace("&", "-")
 
     @staticmethod
     def generateBossQueueName(nd_proj):
         if not settings.TEST_MODE and not NDQueue.test_mode:
-            return '{}-{}-error'.format(settings.DOMAIN, nd_proj.job_id)
+            return "{}-{}-error".format(settings.DOMAIN, nd_proj.job_id)
 
         if TileErrorQueue.test_queue_id == -1:
             TileErrorQueue.test_queue_id = random.randint(0, 999)
 
-        return 'test{}-{}-{}-error'.format(TileErrorQueue.test_queue_id, settings.DOMAIN, nd_proj.job_id)
+        return "test{}-{}-{}-error".format(
+            TileErrorQueue.test_queue_id, settings.DOMAIN, nd_proj.job_id
+        )
 
     @staticmethod
     def createQueue(nd_proj, region_name=settings.REGION_NAME, endpoint_url=None):
@@ -57,20 +62,24 @@ class TileErrorQueue(NDQueue):
 
         # creating the resource
         queue_name = TileErrorQueue.generateQueueName(nd_proj)
-        sqs = boto3.resource('sqs', region_name=region_name, endpoint_url=endpoint_url,
-                             aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
-                             aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY)
+        sqs = boto3.resource(
+            "sqs",
+            region_name=region_name,
+            endpoint_url=endpoint_url,
+            aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+        )
 
         try:
             # creating the queue, if the queue already exists catch exception
             sqs.create_queue(
                 QueueName=queue_name,
                 Attributes={
-                    'VisibilityTimeout': '120',
-                    'DelaySeconds': '0',
-                    'MaximumMessageSize': '262144',
-                    'MessageRetentionPeriod': '1209600'  # 14 days.
-                }
+                    "VisibilityTimeout": "120",
+                    "DelaySeconds": "0",
+                    "MaximumMessageSize": "262144",
+                    "MessageRetentionPeriod": "1209600",  # 14 days.
+                },
             )
             return queue_name
         except Exception as e:
@@ -78,7 +87,12 @@ class TileErrorQueue(NDQueue):
             raise
 
     @staticmethod
-    def deleteQueue(nd_proj, region_name=settings.REGION_NAME, endpoint_url=None, delete_deadletter_queue=False):
+    def deleteQueue(
+        nd_proj,
+        region_name=settings.REGION_NAME,
+        endpoint_url=None,
+        delete_deadletter_queue=False,
+    ):
         """Delete the tile error queue.
 
         Also delete the dead letter queue if delete_deadletter_queue is true.
@@ -92,7 +106,9 @@ class TileErrorQueue(NDQueue):
 
         # creating the resource
         queue_name = TileErrorQueue.generateQueueName(nd_proj)
-        NDQueue.deleteQueueByName(queue_name, region_name, endpoint_url, delete_deadletter_queue)
+        NDQueue.deleteQueueByName(
+            queue_name, region_name, endpoint_url, delete_deadletter_queue
+        )
 
     @staticmethod
     def generateQueueName(nd_proj):
@@ -123,7 +139,9 @@ class TileErrorQueue(NDQueue):
     def receiveMessage(self, number_of_messages=1):
         """Receive a message from the tile error queue"""
 
-        message_list = super(TileErrorQueue, self).receiveMessage(number_of_messages=number_of_messages)
+        message_list = super(TileErrorQueue, self).receiveMessage(
+            number_of_messages=number_of_messages
+        )
         if message_list is None:
             raise StopIteration
         else:
@@ -132,4 +150,6 @@ class TileErrorQueue(NDQueue):
 
     def deleteMessage(self, message_id, receipt_handle, number_of_messages=1):
         """Delete a message from the tile error queue"""
-        return super(TileErrorQueue, self).deleteMessage(message_id, receipt_handle, number_of_messages=1)
+        return super(TileErrorQueue, self).deleteMessage(
+            message_id, receipt_handle, number_of_messages=1
+        )

@@ -18,27 +18,31 @@ import json
 from random import randint
 import pytest
 from ndingest.settings.settings import Settings
+
 settings = Settings.load()
 from ndingest.ndingestproj.ingestproj import IngestProj
+
 ProjClass = IngestProj.load()
+
 
 def generate_proj():
     """Add some randomness to the project.
-   
+
     Queue names must be different between tests because a deleted queue
     cannot be recreated with the same name until 60s has elapsed.
     """
 
     num = 100
 
-    if settings.PROJECT_NAME == 'Boss':
+    if settings.PROJECT_NAME == "Boss":
         job_id = num
-        nd_proj = ProjClass('testCol', 'kasthuri11', 'image', 0, job_id)
+        nd_proj = ProjClass("testCol", "kasthuri11", "image", 0, job_id)
     else:
-        channel = 'image{}'.format(num)
-        nd_proj = ProjClass('kasthuri11', channel, '0')
+        channel = "image{}".format(num)
+        nd_proj = ProjClass("kasthuri11", channel, "0")
 
     return nd_proj
+
 
 def test_create_queue_with_default_name(sqs):
     from ndingest.ndqueue.uploadqueue import UploadQueue
@@ -53,19 +57,19 @@ def test_create_queue_with_default_name(sqs):
     exp_max_receives = 4
     dl_queue = upload_queue.addDeadLetterQueue(exp_max_receives)
 
-    exp_name = upload_queue.queue_name + '-dlq'
-    exp_arn = dl_queue.attributes['QueueArn']
+    exp_name = upload_queue.queue_name + "-dlq"
+    exp_arn = dl_queue.attributes["QueueArn"]
 
     try:
-        policy = json.loads(
-            upload_queue.queue.attributes['RedrivePolicy'])
-        assert exp_max_receives == policy['maxReceiveCount']
-        assert exp_arn == policy['deadLetterTargetArn']
-        # Confirm dead letter queue named correctly by looking at the end 
+        policy = json.loads(upload_queue.queue.attributes["RedrivePolicy"])
+        assert exp_max_receives == policy["maxReceiveCount"]
+        assert exp_arn == policy["deadLetterTargetArn"]
+        # Confirm dead letter queue named correctly by looking at the end
         # of its ARN.
-        assert dl_queue.attributes['QueueArn'].endswith(exp_name)
+        assert dl_queue.attributes["QueueArn"].endswith(exp_name)
     finally:
         dl_queue.delete()
+
 
 def test_add_existing_queue_as_dead_letter_queue(sqs):
     from ndingest.ndqueue.uploadqueue import UploadQueue
@@ -73,16 +77,13 @@ def test_add_existing_queue_as_dead_letter_queue(sqs):
     proj = generate_proj()
 
     # Create existing queue for dead letter queue.
-    queue_name = 'deadletter_test_{}'.format(randint(1000, 9999))
+    queue_name = "deadletter_test_{}".format(randint(1000, 9999))
     existing_queue = sqs.create_queue(
         QueueName=queue_name,
-        Attributes={
-            'DelaySeconds': '0',
-            'MaximumMessageSize': '262144'
-        }
+        Attributes={"DelaySeconds": "0", "MaximumMessageSize": "262144"},
     )
 
-    exp_arn = existing_queue.attributes['QueueArn']
+    exp_arn = existing_queue.attributes["QueueArn"]
 
     try:
         # Create upload queue.
@@ -91,20 +92,19 @@ def test_add_existing_queue_as_dead_letter_queue(sqs):
 
         # Attach the dead letter queue to it.
         exp_max_receives = 5
-        dl_queue = upload_queue.addDeadLetterQueue(
-            exp_max_receives, exp_arn)
+        dl_queue = upload_queue.addDeadLetterQueue(exp_max_receives, exp_arn)
 
         # Confirm policy settings.
-        policy = json.loads(
-            upload_queue.queue.attributes['RedrivePolicy'])
-        assert exp_max_receives == policy['maxReceiveCount']
-        assert exp_arn == policy['deadLetterTargetArn']
+        policy = json.loads(upload_queue.queue.attributes["RedrivePolicy"])
+        assert exp_max_receives == policy["maxReceiveCount"]
+        assert exp_arn == policy["deadLetterTargetArn"]
 
-        # Confirm dead letter queue is the one created at the beginning 
+        # Confirm dead letter queue is the one created at the beginning
         # of test.
         assert existing_queue.url == dl_queue.url
     finally:
         existing_queue.delete()
+
 
 def test_delete_dead_letter_queue(sqs):
     from ndingest.ndqueue.uploadqueue import NDQueue
@@ -113,17 +113,14 @@ def test_delete_dead_letter_queue(sqs):
     proj = generate_proj()
 
     # Create existing queue for dead letter queue.
-    queue_name = 'deadletter_test_{}'.format(randint(1000, 9999))
+    queue_name = "deadletter_test_{}".format(randint(1000, 9999))
     existing_queue = sqs.create_queue(
         QueueName=queue_name,
-        Attributes={
-            'DelaySeconds': '0',
-            'MaximumMessageSize': '262144'
-        }
+        Attributes={"DelaySeconds": "0", "MaximumMessageSize": "262144"},
     )
 
-    # Create upload queue. 
-    arn = existing_queue.attributes['QueueArn']
+    # Create upload queue.
+    arn = existing_queue.attributes["QueueArn"]
     UploadQueue.createQueue(proj)
     upload_queue = UploadQueue(proj)
 

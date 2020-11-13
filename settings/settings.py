@@ -21,101 +21,104 @@ import os
 import sys
 import six
 from abc import ABCMeta, abstractmethod
+
 try:
-  from ConfigParser import SafeConfigParser
+    from ConfigParser import SafeConfigParser
 except:
-  from configparser import ConfigParser as SafeConfigParser
+    from configparser import ConfigParser as SafeConfigParser
+
 
 @six.add_metaclass(ABCMeta)
 class Settings(object):
+    def __init__(self, file_name, fp=None):
+        """Load settings from a config file or a file-like object.
+        Args:
+            file_name (string): Load config from the named file.
+            fp (file-like object): If not None, load config from this.
+        """
+        self.parser = SafeConfigParser()
+        if fp is None:
+            self.parser.read(file_name)
+            return
 
-  def __init__(self, file_name, fp=None):
-    """Load settings from a config file or a file-like object.
-    Args:
-        file_name (string): Load config from the named file.
-        fp (file-like object): If not None, load config from this.
-    """
-    self.parser = SafeConfigParser()
-    if fp is None:
-        self.parser.read(file_name)
-        return
+        if "read_file" in dir(self.parser):
+            self.parser.read_file(fp)
+        else:
+            self.parser.readfp(fp)
 
-    if 'read_file' in dir(self.parser):
-        self.parser.read_file(fp)
-    else:
-        self.parser.readfp(fp)
-  
-  @abstractmethod
-  def setPath(self):
-    """Add path to other libraries"""
-    return NotImplemented
+    @abstractmethod
+    def setPath(self):
+        """Add path to other libraries"""
+        return NotImplemented
 
-  @staticmethod
-  def load(file_name='settings.ini'):
-    """Factory method to load the correct settings file"""
-    file_name = os.path.join(os.path.dirname(__file__), file_name)
-    parser = SafeConfigParser()
-    parser.read(file_name)
-    if parser.get('proj', 'PROJECT_NAME') == 'Neurodata':
-      from .ndsettings import NDSettings
-      return NDSettings(file_name)
-    elif parser.get('proj', 'PROJECT_NAME') == 'Boss':
-      from .bosssettings import BossSettings
-      return BossSettings(file_name)
-    else:
-      print("Unknown stack {}".format(stack_name))
-      raise
-  
-  @property
-  @abstractmethod
-  def PROJECT_NAME(self):
-    return NotImplemented
-  
-  @property
-  @abstractmethod
-  def REGION_NAME(self):
-    return NotImplemented
-  
-  @property
-  @abstractmethod
-  def AWS_ACCESS_KEY_ID(self):
-    return NotImplemented
+    @staticmethod
+    def load(file_name="settings.ini"):
+        """Factory method to load the correct settings file"""
+        file_name = os.path.join(os.path.dirname(__file__), file_name)
+        parser = SafeConfigParser()
+        parser.read(file_name)
+        if parser.get("proj", "PROJECT_NAME") == "Neurodata":
+            from .ndsettings import NDSettings
 
-  @property
-  @abstractmethod
-  def AWS_SECRET_ACCESS_KEY(self):
-    return NotImplemented
-  
-  @property
-  @abstractmethod
-  def S3_CUBOID_BUCKET(self):
-    return NotImplemented
+            return NDSettings(file_name)
+        elif parser.get("proj", "PROJECT_NAME") == "Boss":
+            from .bosssettings import BossSettings
 
-  @property
-  @abstractmethod
-  def S3_TILE_BUCKET(self):
-    return NotImplemented
+            return BossSettings(file_name)
+        else:
+            print("Unknown stack {}".format(stack_name))
+            raise
 
-  @property
-  @abstractmethod
-  def DYNAMO_CUBOIDINDEX_TABLE(self):
-    return NotImplemented
+    @property
+    @abstractmethod
+    def PROJECT_NAME(self):
+        return NotImplemented
 
-  @property
-  @abstractmethod
-  def DYNAMO_TILEINDEX_TABLE(self):
-    return NotImplemented
+    @property
+    @abstractmethod
+    def REGION_NAME(self):
+        return NotImplemented
 
-  @property
-  @abstractmethod
-  def SUPER_CUBOID_SIZE(self):
-    return NotImplemented
+    @property
+    @abstractmethod
+    def AWS_ACCESS_KEY_ID(self):
+        return NotImplemented
 
-  @property
-  @abstractmethod
-  def IAM_POLICY_PATH(self):
-    """Path to use when creating an IAM policy.
+    @property
+    @abstractmethod
+    def AWS_SECRET_ACCESS_KEY(self):
+        return NotImplemented
 
-    Must return '/' or a string beginning and ending with '/'.
-    """
-    return NotImplemented
+    @property
+    @abstractmethod
+    def S3_CUBOID_BUCKET(self):
+        return NotImplemented
+
+    @property
+    @abstractmethod
+    def S3_TILE_BUCKET(self):
+        return NotImplemented
+
+    @property
+    @abstractmethod
+    def DYNAMO_CUBOIDINDEX_TABLE(self):
+        return NotImplemented
+
+    @property
+    @abstractmethod
+    def DYNAMO_TILEINDEX_TABLE(self):
+        return NotImplemented
+
+    @property
+    @abstractmethod
+    def SUPER_CUBOID_SIZE(self):
+        return NotImplemented
+
+    @property
+    @abstractmethod
+    def IAM_POLICY_PATH(self):
+        """Path to use when creating an IAM policy.
+
+        Must return '/' or a string beginning and ending with '/'.
+        """
+        return NotImplemented
