@@ -84,9 +84,6 @@ class TileIndexQueue(NDQueue):
             print(e)
             raise
 
-        queue = TileIndexQueue(nd_proj, region_name, endpoint_url)
-        queue.addDeadLetterQueue(3)
-
         return queue_name
 
     @staticmethod
