@@ -1,1 +1,1 @@
-../ndlambda/functions/ingest/ingestlambda.py
+../ndingest/ndlambda/functions/ingest/ingestlambda.py

@@ -1,1 +1,1 @@
-../ndlambda/functions/cleanup/cleanuplambda.py
+../ndingest/ndlambda/functions/cleanup/cleanuplambda.py

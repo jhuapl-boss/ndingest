@@ -13,6 +13,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""
+Note that these tests require a local DynamoDB to run against.
+"""
+
 from __future__ import print_function
 from __future__ import absolute_import
 import sys
@@ -44,7 +48,7 @@ class Test_BossTileIndexDB(unittest.TestCase):
         # Suppress ResourceWarning messages about unclosed connections.
         warnings.simplefilter("ignore")
 
-        with open("nddynamo/schemas/boss_tile_index.json") as fp:
+        with open("ndingest/nddynamo/schemas/boss_tile_index.json") as fp:
             schema = json.load(fp)
 
         BossTileIndexDB.createTable(schema, endpoint_url=settings.DYNAMO_TEST_ENDPOINT)

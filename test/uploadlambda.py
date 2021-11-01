@@ -1,1 +1,1 @@
-../ndlambda/functions/upload/uploadlambda.py
+../ndingest/ndlambda/functions/upload/uploadlambda.py
